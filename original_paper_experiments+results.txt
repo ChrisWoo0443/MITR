@@ -1,0 +1,47 @@
+⏺ Here's the breakdown of the paper "Beyond Accuracy: Reducing Logical Contradictions in Language Models via Mutual Information Transfer Regularization (MITR)."
+
+  How many experiments
+
+  The paper defines two complementary evaluations (it literally calls them "Experiment 1" and "Experiment 2"), each run across five models: a Baseline plus four MITR variants (CLUB, InfoNCE, Cosine,
+  CKA). So it's 2 evaluation protocols × 5 model configurations.
+
+  All runs used the same setup: DistilBERT (distilbert-base-uncased, 6 layers) fine-tuned on BoolQ (8,000 train / 1,500 val), 5 epochs, single A100, λ=0.01 with 200-step warmup, seed 42.
+
+  What the experiments were
+
+  Experiment 1 — Direct Accuracy. Standard yes/no classification accuracy on the BoolQ validation set.
+
+  Experiment 2 — Logical Contradiction Rate. They built 500 contradiction pairs by negating validation questions via auxiliary-verb manipulation (e.g., "Is water wet?" → "Is water not wet?"). A
+  contradiction = the model predicts the same label for both the question and its negation (logically impossible). The rate is the fraction of pairs where the model is inconsistent.
+
+  The core comparison is across four mutual-information estimators used as the regularizer: CLUB and InfoNCE (parametric/learned) vs. Cosine and CKA (parameter-free).
+
+  What the results were
+
+  Main table (relative to Baseline, accuracy = 0.648):
+
+  ┌──────────────┬──────────┬────────┬────────────────────┬───────────────┐
+  │    Model     │ Accuracy │  ΔAcc  │ Contradiction Rate │   Stability   │
+  ├──────────────┼──────────┼────────┼────────────────────┼───────────────┤
+  │ Baseline     │ 0.648    │ —      │ Medium             │ N/A           │
+  ├──────────────┼──────────┼────────┼────────────────────┼───────────────┤
+  │ MITR-CLUB    │ 0.596    │ −5.2%  │ Medium             │ Unstable      │
+  ├──────────────┼──────────┼────────┼────────────────────┼───────────────┤
+  │ MITR-InfoNCE │ 0.535    │ −11.3% │ High               │ Very unstable │
+  ├──────────────┼──────────┼────────┼────────────────────┼───────────────┤
+  │ MITR-Cosine  │ 0.649    │ +0.1%  │ Higher             │ Stable        │
+  ├──────────────┼──────────┼────────┼────────────────────┼───────────────┤
+  │ MITR-CKA     │ 0.641    │ −0.7%  │ Lowest             │ Most stable   │
+  └──────────────┴──────────┴────────┴────────────────────┴───────────────┘
+
+  Key findings:
+
+  1. CKA wins the accuracy–consistency trade-off — lowest contradiction rate of any model (including baseline) while keeping accuracy within 1% of baseline (0.641 vs. 0.648).
+  2. Parameter-free methods dominate learned ones. CKA and Cosine stay near baseline accuracy and train stably. The learned estimators hurt: CLUB dropped accuracy 5.2% (penalty too aggressive early, loss
+  went negative before recovering), and InfoNCE collapsed to 0.535 (near chance), with worse contradiction rate and O(B²) memory overhead.
+  3. CKA beats Cosine on consistency despite both being parameter-free. Cosine is only scale-invariant, so the model can "cheat" by learning rotated copies of features; CKA is invariant to orthogonal
+  transformations too, forcing genuinely distinct per-layer information — which is why Cosine actually ended up higher than baseline contradiction rate while CKA was lowest.
+
+  Note on a wording quirk: the paper labels them "Experiment 1" and "Experiment 2," but these are really two metrics measured on the same five trained models, not ten separate training runs. If you're
+  presenting this, it may be worth clarifying that the actual experimental work was training 5 model variants and evaluating each on 2 metrics. Reported limitations: only DistilBERT/BoolQ, simple
+  negation-based contradiction construction, and no larger models or harder reasoning benchmarks tested.

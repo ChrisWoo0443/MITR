@@ -1,0 +1,18 @@
+{
+  "BERT-Baseline": {
+    "accuracy": 0.6933333333333334,
+    "contradiction_rate": 0.696
+  },
+  "BERT-InfoNCE": {
+    "accuracy": 0.702,
+    "contradiction_rate": 0.746
+  },
+  "RoBERTa-Baseline": {
+    "accuracy": 0.7333333333333333,
+    "contradiction_rate": 0.62
+  },
+  "RoBERTa-InfoNCE": {
+    "accuracy": 0.7306666666666667,
+    "contradiction_rate": 0.618
+  }
+}
